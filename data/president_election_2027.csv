@@ -1,0 +1,31 @@
+﻿ID,Categorie (FR),Category (EN),Priorite (FR),Priority (EN),Marine_Le_Pen,Jean_Luc_Melenchon,David_Lisnard,Raphael_Glucksmann,Edouard_Philippe,Bruno_Retailleau,Gabriel_Attal,Eric_Zemmour,Dominique_de_Villepin
+P01,Entreprises,Business,Soutenir les PME et l'entrepreneuriat,Support SMEs and entrepreneurship,50,50,90,50,90,90,90,70,70
+P02,Defense,Defense,Renforcer la defense nationale,Strengthen national defense,90,50,90,70,90,90,90,90,70
+P03,Democratie,Democracy,Renforcer la participation citoyenne,Strengthen citizen participation,50,90,50,90,70,50,70,30,70
+P04,Economie,Economy,Augmenter le pouvoir d'achat,Increase purchasing power,70,90,70,70,70,70,70,70,70
+P05,Economie,Economy,Reduire l'inflation,Reduce inflation,50,50,90,70,90,90,90,70,70
+P06,Economie,Economy,Reduire les inegalites de revenus,Reduce income inequality,50,90,30,90,50,30,50,70,70
+P07,Education,Education,Ameliorer les resultats scolaires,Improve educational outcomes,50,90,70,90,70,70,70,50,70
+P08,Emploi,Employment,Reduire le chomage,Reduce unemployment,70,70,90,70,90,90,90,70,70
+P09,Energie,Energy,Reduire le cout de l'energie,Reduce energy costs,90,90,70,70,70,70,70,70,70
+P10,Energie,Energy,Renforcer l'independance energitique,Strengthen energy independence,90,70,90,70,90,90,90,70,70
+P11,Environnement,Environment,Reduire les emissions de CO2,Reduce CO2 emissions,30,90,30,90,50,30,70,30,50
+P12,Environnement,Environment,Proteger la biodiversite,Protect biodiversity,30,90,30,90,50,30,70,30,50
+P13,Europe,Europe,Renforcer l'integration europeenne,Strengthen European integration,30,50,70,90,90,70,90,30,70
+P14,Sante,Healthcare,Ameliorer l'acces aux soins,Improve healthcare access,70,90,70,90,70,70,70,50,70
+P15,Sante,Healthcare,Ameliorer les services hospitaliers,Improve hospital services,70,90,70,90,70,70,70,50,70
+P16,Logement,Housing,Faciliter l'acces au logement,Improve housing affordability,70,90,50,90,50,50,70,50,70
+P17,Immigration,Immigration,Reduire l'immigration irreguliere,Reduce irregular immigration,90,50,70,70,70,90,70,90,70
+P18,Immigration,Immigration,Ameliorer l'integration des immigres,Improve immigrant integration,30,90,50,90,70,50,70,90,70
+P19,Industrie,Industry,Favoriser la reindustrialisation,Promote reindustrialization,90,90,70,90,90,70,90,70,70
+P20,Institutions,Institutions,Reduire la corruption,Reduce corruption,70,90,70,90,70,70,70,50,70
+P21,Justice,Justice,Renforcer l'efficacite de la justice,Improve judicial efficiency,90,70,90,70,90,90,90,90,70
+P22,Retraites,Pensions,Ameliorer le niveau de vie des retraites,Improve retirees' living standards,70,90,50,90,50,50,50,50,70
+P23,Finances publiques,Public Finance,Reduire la dette publique,Reduce public debt,50,50,90,70,90,90,90,90,70
+P24,Finances publiques,Public Finance,Reduire le deficit public,Reduce the public deficit,50,30,90,70,90,90,90,90,70
+P25,Recherche,Research,Renforcer la recherche scientifique,Strengthen scientific research,50,90,70,90,90,70,90,50,70
+P26,Securite,Security,Reduire la delinquance,Reduce crime,90,50,90,70,90,90,90,90,70
+P27,Protection sociale,Social Protection,Reduire la pauvrete,Reduce poverty,70,90,50,90,50,50,70,30,70
+P28,Fiscalite,Taxation,Reduire les impots des menages,Reduce household taxes,90,50,90,50,90,90,90,90,70
+P29,Technologie,Technology,Renforcer l'independance technologique,Strengthen technological independence,70,70,90,90,90,90,90,70,70
+P30,Transports,Transport,Developper les transports publics,Expand public transportation,50,90,50,90,70,50,70,30,70

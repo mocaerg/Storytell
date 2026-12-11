@@ -1,0 +1,890 @@
+---
+title: "Bayes and the 2027 French Presidential Election"
+subtitle: "How Bayes' theorem can help inform your choice"
+author: "gmo"
+date: 10.12.2026
+date-format: "DD MMMM YYYY"
+
+format:
+  html:
+    echo: false
+    code-tools: false
+    embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+          p {
+            text-align: left;
+          }
+
+          .language-selector {
+            text-align: right;
+            margin: 15px 0 25px 0;
+          }
+
+          .language-selector button {
+            padding: 7px 15px;
+            margin-left: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: #f8f9fa;
+            cursor: pointer;
+          }
+
+          .language-selector button.active {
+            background: #2780e3;
+            color: white;
+          }
+          
+          .language-selector {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0 25px 0;
+          }
+
+          .language-selector button {
+            display: inline-block;
+            width: auto;
+            padding: 7px 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: #f8f9fa;
+            cursor: pointer;
+          }
+
+          .lang-en {
+            display: none;
+          }
+        </style>
+---
+
+ <div class="language-selector">
+  <button type="button" id="btn-fr" class="active" onclick="setLanguage('fr')">Français</button>
+  <button type="button" id="btn-en" onclick="setLanguage('en')">English</button>
+ </div>
+
+
+::: {.lang-en}
+
+One common mistake is to confuse direct and inverse probabilities.
+For example, in politics, suppose a candidate promises to reduce the cost of living. If this candidate is elected, we might estimate an 80% probability that the cost of living will decrease. This is a **direct conditional probability**: Given a cause $C$, how likely is the effect $E$?
+
+$$
+P(E \mid C)
+$$
+
+However, wanting to reduce the cost of living does not necessarily mean that we should vote for the first candidate who includes this objective in their program. This raises a different question: Given a desired effect $E$, how likely is a particular cause $C$? This is the **inverse conditional probability**:
+
+$$
+P(C \mid E)
+$$
+
+These two probabilities are not equivalent. However, they are connected through **Bayes' theorem**.
+
+$$
+P(C \mid E) \neq P(E \mid C)
+$$
+
+The interactive visualization below offers a fun way to explore this concept using the 2027 French presidential election as an example. For each candidate, we have estimated the direct probability of achieving various policy objectives. Bayes' theorem then allows us to calculate the inverse probabilities based on your selected priorities and identify which candidate best aligns with your preferences.
+
+
+<i>Choose your priorities:</i>
+
+```{ojs}
+
+data = FileAttachment("data/president_election_2027.csv").csv({ typed: true })
+
+
+
+priorities = data.map(d => ({
+  id: d.ID,
+  category: d["Category (EN)"],
+  label: d["Priority (EN)"],
+
+  scores: [
+    +d.Marine_Le_Pen,
+    +d.Jean_Luc_Melenchon,
+    +d.David_Lisnard,
+    +d.Raphael_Glucksmann,
+    +d.Edouard_Philippe,
+    +d.Bruno_Retailleau,
+    +d.Gabriel_Attal,
+    +d.Eric_Zemmour,
+    +d.Dominique_de_Villepin
+  ]
+}))
+
+
+viewof selected = {
+  const form = document.createElement("div");
+
+  form.style.cssText = `
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px 12px;
+    font-size: 12px;
+    line-height: 1.25;
+    width: 100%;
+  `;
+
+  form.value = [];
+
+  const update = () => {
+    form.value = [...form.querySelectorAll(
+      'input[type="checkbox"]:checked'
+    )].map(input => input.value);
+
+    counter.textContent =
+      `${form.value.length} / ${priorities.length} selected`;
+
+    form.dispatchEvent(
+      new Event("input", {bubbles: true})
+    );
+  };
+
+  // Toolbar
+  const toolbar = document.createElement("div");
+
+  toolbar.style.cssText = `
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  `;
+
+  const counter = document.createElement("strong");
+
+  const all = document.createElement("button");
+  all.type = "button";
+  all.textContent = "Select all";
+
+  const none = document.createElement("button");
+  none.type = "button";
+  none.textContent = "Clear";
+
+  [all, none].forEach(btn => {
+    btn.style.cssText = `
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    `;
+  });
+
+  all.onclick = () => {
+    form.querySelectorAll('input[type="checkbox"]')
+      .forEach(input => input.checked = true);
+    update();
+  };
+
+  none.onclick = () => {
+    form.querySelectorAll('input[type="checkbox"]')
+      .forEach(input => input.checked = false);
+    update();
+  };
+
+  toolbar.append(counter, all, none);
+  form.appendChild(toolbar);
+
+  // Priorities grid
+  priorities.forEach(d => {
+    const label = document.createElement("label");
+
+    label.style.cssText = `
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      cursor: pointer;
+      padding: 3px 2px;
+    `;
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = d.id;
+
+    input.style.cssText = `
+      margin: 1px 0 0 0;
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    `;
+
+    input.addEventListener("change", update);
+
+    const text = document.createElement("span");
+    text.textContent = d.label;
+
+    label.append(input, text);
+    form.appendChild(label);
+  });
+
+  update();
+
+  return form;
+}
+
+
+
+posterior = {
+  const selectedRows = priorities.filter(
+    d => selected.includes(d.id)
+  );
+
+const names = [
+    "Marine_Le_Pen",
+    "Jean_Luc_Melenchon",
+    "David_Lisnard",
+    "Raphael_Glucksmann",
+    "Edouard_Philippe",
+    "Bruno_Retailleau",
+    "Gabriel_Attal",
+    "Eric_Zemmour",
+    "Dominique_de_Villepin"
+  ];
+  
+
+  const logWeights = names.map((_, j) =>
+    selectedRows.reduce(
+      (sum, row) =>
+        sum + Math.log(
+          Math.max(0.01, row.scores[j] / 100)
+        ),
+      Math.log(0.25)
+    )
+  );
+
+  const maxLog = Math.max(...logWeights);
+
+  const weights = logWeights.map(
+    x => Math.exp(x - maxLog)
+  );
+
+  const total = weights.reduce(
+    (a, b) => a + b, 0
+  );
+
+  return names.map((name, j) => ({
+    candidate: name,
+    probability: weights[j] / total
+  }));
+}
+
+
+{
+  const chart = Plot.plot({
+    width: 750,
+    height: 400,
+    marginLeft: 110,
+    marginRight: 75,
+
+    x: {
+      domain: [0, 1],
+      tickFormat: ".0%",
+      label: "Probability given selected priorities",
+      grid: true
+    },
+
+    y: {
+      label: null,
+      tickFormat: d => d.replaceAll("_", " ")
+    },
+
+    color: {
+      domain: [
+        "Marine_Le_Pen",
+        "Jean_Luc_Melenchon",
+        "David_Lisnard",
+        "Raphael_Glucksmann",
+        "Edouard_Philippe",
+        "Bruno_Retailleau",
+        "Gabriel_Attal",
+        "Eric_Zemmour",
+        "Dominique_de_Villepin"
+      ],
+      range: [
+        "#2563eb",
+        "#16a34a",
+        "#f59e0b",
+        "#dc2626",
+        "#9333ea",
+        "#0891b2",
+        "#db2777",
+        "#65a30d",
+        "#78716c"
+      ]
+    },
+
+    marks: [
+      Plot.barX(posterior, {
+        x: "probability",
+        y: "candidate",
+        fill: "candidate",
+        tip: true
+      }),
+
+      Plot.text(posterior, {
+        x: "probability",
+        y: "candidate",
+        text: d =>
+          (100 * d.probability).toFixed(1) + "%",
+        dx: 7,
+        textAnchor: "start",
+        fontWeight: "bold"
+      })
+    ]
+  });
+
+  chart.style.border = "1px solid #ddd";
+  chart.style.borderRadius = "8px";
+  chart.style.padding = "10px";
+  chart.style.backgroundColor = "white";
+
+  return chart;
+}
+
+```
+
+<br>
+
+```{ojs}
+
+viewof showReference = {
+  const btn = Inputs.button(
+    "Show Reference data",
+    {
+      value: false,
+      reduce: value => !value
+    }
+  );
+
+  btn.style.fontSize = "11px";
+  btn.style.padding = "4px 10px";
+
+  return btn;
+}
+
+heatmapData = priorities.flatMap(d =>
+  d.scores.map((score, j) => ({
+    priority: d.label,
+    candidate: [
+      "Marine_Le_Pen",
+      "Jean_Luc_Melenchon",
+      "David_Lisnard",
+      "Raphael_Glucksmann",
+      "Edouard_Philippe",
+      "Bruno_Retailleau",
+      "Gabriel_Attal",
+      "Eric_Zemmour",
+      "Dominique_de_Villepin"
+    ][j],
+    probability: score
+  }))
+)
+
+{
+  if (!showReference) return html``;
+
+  const chart = Plot.plot({
+    width: 850,
+    height: Math.max(300, priorities.length * 24 + 90),
+    marginLeft: 260,
+    marginRight: 40,
+    marginBottom: 65,
+    marginTop: 140,
+
+    x: {
+      domain: [
+        "Marine_Le_Pen",
+        "Jean_Luc_Melenchon",
+        "David_Lisnard",
+        "Raphael_Glucksmann",
+        "Edouard_Philippe",
+        "Bruno_Retailleau",
+        "Gabriel_Attal",
+        "Eric_Zemmour",
+        "Dominique_de_Villepin"
+      ],
+      label: null,
+      axis: "top",
+      tickRotate: -45,
+      tickFormat: d => d.replaceAll("_", " ")
+    },
+
+    y: {
+      domain: priorities.map(d => d.label),
+      label: null
+    },
+
+    color: {
+      type: "linear",
+      domain: [0, 100],
+      range: ["#dc2626", "#facc15", "#16a34a"],
+      legend: true,
+      label: "Probability (%)"
+    },
+
+    marks: [
+      Plot.cell(heatmapData, {
+        x: "candidate",
+        y: "priority",
+        fill: "probability",
+        inset: 1,
+        tip: true
+      }),
+
+      Plot.text(heatmapData, {
+        x: "candidate",
+        y: "priority",
+        text: d => d.probability.toFixed(0) + "%",
+        fill: d =>
+          d.probability < 25 || d.probability > 75
+            ? "white"
+            : "black",
+        fontSize: 11,
+        fontWeight: "bold"
+      })
+    ]
+  });
+
+  chart.style.maxWidth = "100%";
+  chart.style.backgroundColor = "white";
+  chart.style.border = "1px solid #ddd";
+  chart.style.borderRadius = "8px";
+  chart.style.padding = "10px";
+
+  return chart;
+}
+
+
+```
+
+
+:::
+
+
+
+
+
+
+
+
+::: {.lang-fr}
+
+Une erreur fréquente consiste à confondre les probabilités directes et les probabilités inverses.
+Prenons un exemple en politique. Supposons qu'un candidat promette de réduire le coût de la vie. Si ce candidat est élu, nous pourrions estimer à 80 % la probabilité que le coût de la vie diminue. Il s'agit d'une **probabilité conditionnelle directe** : Étant donné une cause $C$, quelle est la probabilité d'observer un effet $E$ ?
+
+$$
+P(E \mid C)
+$$
+
+Cependant, ce n'est pas parce que nous souhaitons une réduction du coût de la vie qu'il faut nécessairement voter pour le premier candidat qui inscrit cet objectif dans son programme. Une autre question se pose : Étant donné un effet souhaité $E$, quelle est la probabilité qu'une cause particulière $C$ en soit à l'origine ? Il s'agit de la **probabilité conditionnelle inverse** :
+
+$$
+P(C \mid E)
+$$
+
+Ces deux probabilités ne sont pas équivalentes. Elles sont néanmoins reliées par le **théorème de Bayes**.
+
+
+$$
+P(C \mid E) \neq P(E \mid C)
+$$
+
+La visualisation interactive ci-dessous permet d'explorer ce concept de manière ludique, en prenant pour exemple l'élection présidentielle française de 2027. Pour chaque candidat, nous avons estimé la probabilité directe d'atteindre différents objectifs politiques. Le théorème de Bayes permet ensuite de calculer les probabilités inverses en fonction de vos priorités et ainsi d'identifier le candidat qui correspond le mieux à vos choix.
+
+<i>Choisissez vos priorités :</i>
+
+```{ojs}
+
+datafr = FileAttachment("data/president_election_2027.csv").csv({ typed: true })
+
+
+
+prioritiesfr = datafr.map(d => ({
+  id: d.ID,
+  category: d["Categorie (FR)"],
+  label: d["Priorite (FR)"],
+
+  scores: [
+    +d.Marine_Le_Pen,
+    +d.Jean_Luc_Melenchon,
+    +d.David_Lisnard,
+    +d.Raphael_Glucksmann,
+    +d.Edouard_Philippe,
+    +d.Bruno_Retailleau,
+    +d.Gabriel_Attal,
+    +d.Eric_Zemmour,
+    +d.Dominique_de_Villepin
+  ]
+}))
+
+
+viewof selectedfr = {
+  const form = document.createElement("div");
+
+  form.style.cssText = `
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px 12px;
+    font-size: 12px;
+    line-height: 1.25;
+    width: 100%;
+  `;
+
+  form.value = [];
+
+  const update = () => {
+    form.value = [...form.querySelectorAll(
+      'input[type="checkbox"]:checked'
+    )].map(input => input.value);
+
+    counter.textContent =
+      `${form.value.length} / ${prioritiesfr.length} selected`;
+
+    form.dispatchEvent(
+      new Event("input", {bubbles: true})
+    );
+  };
+
+  // Toolbar
+  const toolbar = document.createElement("div");
+
+  toolbar.style.cssText = `
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  `;
+
+  const counter = document.createElement("strong");
+
+  const all = document.createElement("button");
+  all.type = "button";
+  all.textContent = "Tous Selectioner";
+
+  const none = document.createElement("button");
+  none.type = "button";
+  none.textContent = "Effacer Selection";
+
+  [all, none].forEach(btn => {
+    btn.style.cssText = `
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    `;
+  });
+
+  all.onclick = () => {
+    form.querySelectorAll('input[type="checkbox"]')
+      .forEach(input => input.checked = true);
+    update();
+  };
+
+  none.onclick = () => {
+    form.querySelectorAll('input[type="checkbox"]')
+      .forEach(input => input.checked = false);
+    update();
+  };
+
+  toolbar.append(counter, all, none);
+  form.appendChild(toolbar);
+
+  // Priorities grid
+  prioritiesfr.forEach(d => {
+    const label = document.createElement("label");
+
+    label.style.cssText = `
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      cursor: pointer;
+      padding: 3px 2px;
+    `;
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = d.id;
+
+    input.style.cssText = `
+      margin: 1px 0 0 0;
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    `;
+
+    input.addEventListener("change", update);
+
+    const text = document.createElement("span");
+    text.textContent = d.label;
+
+    label.append(input, text);
+    form.appendChild(label);
+  });
+
+  update();
+
+  return form;
+}
+
+
+
+posteriorfr = {
+  const selectedRows = prioritiesfr.filter(
+    d => selectedfr.includes(d.id)
+  );
+
+  const names = [
+    "Marine_Le_Pen",
+    "Jean_Luc_Melenchon",
+    "David_Lisnard",
+    "Raphael_Glucksmann",
+    "Edouard_Philippe",
+    "Bruno_Retailleau",
+    "Gabriel_Attal",
+    "Eric_Zemmour",
+    "Dominique_de_Villepin"
+  ];
+
+  const logWeights = names.map((_, j) =>
+    selectedRows.reduce(
+      (sum, row) =>
+        sum + Math.log(
+          Math.max(0.01, row.scores[j] / 100)
+        ),
+      Math.log(0.25)
+    )
+  );
+
+  const maxLog = Math.max(...logWeights);
+
+  const weights = logWeights.map(
+    x => Math.exp(x - maxLog)
+  );
+
+  const total = weights.reduce(
+    (a, b) => a + b, 0
+  );
+
+  return names.map((name, j) => ({
+    candidate: name,
+    probability: weights[j] / total
+  }));
+}
+
+
+{
+  const chart = Plot.plot({
+    width: 750,
+    height: 400,
+    marginLeft: 110,
+    marginRight: 75,
+
+    x: {
+      domain: [0, 1],
+      tickFormat: ".0%",
+      label: "Probabilitée sachant vos prioritées",
+      grid: true
+    },
+
+    y: {
+      label: null,
+      tickFormat: d => d.replaceAll("_", " ")
+    },
+
+    color: {
+      domain: [
+        "Marine_Le_Pen",
+        "Jean_Luc_Melenchon",
+        "David_Lisnard",
+        "Raphael_Glucksmann",
+        "Edouard_Philippe",
+        "Bruno_Retailleau",
+        "Gabriel_Attal",
+        "Eric_Zemmour",
+        "Dominique_de_Villepin"
+      ],
+      range: [
+        "#2563eb",
+        "#16a34a",
+        "#f59e0b",
+        "#dc2626",
+        "#9333ea",
+        "#0891b2",
+        "#db2777",
+        "#65a30d",
+        "#78716c"
+      ]
+    },
+
+    marks: [
+      Plot.barX(posteriorfr, {
+        x: "probability",
+        y: "candidate",
+        fill: "candidate",
+        tip: true
+      }),
+
+      Plot.text(posteriorfr, {
+        x: "probability",
+        y: "candidate",
+        text: d =>
+          (100 * d.probability).toFixed(1) + "%",
+        dx: 7,
+        textAnchor: "start",
+        fontWeight: "bold"
+      })
+    ]
+  });
+
+  chart.style.border = "1px solid #ddd";
+  chart.style.borderRadius = "8px";
+  chart.style.padding = "10px";
+  chart.style.backgroundColor = "white";
+
+  return chart;
+}
+
+```
+
+<br>
+
+```{ojs}
+
+viewof showReferencefr = {
+  const btn = Inputs.button(
+    "Données de référence",
+    {
+      value: false,
+      reduce: value => !value
+    }
+  );
+
+  btn.style.fontSize = "11px";
+  btn.style.padding = "4px 10px";
+
+  return btn;
+}
+
+heatmapDatafr = prioritiesfr.flatMap(d =>
+  d.scores.map((score, j) => ({
+    priority: d.label,
+    candidate: [
+      "Marine_Le_Pen",
+        "Jean_Luc_Melenchon",
+        "David_Lisnard",
+        "Raphael_Glucksmann",
+        "Edouard_Philippe",
+        "Bruno_Retailleau",
+        "Gabriel_Attal",
+        "Eric_Zemmour",
+        "Dominique_de_Villepin"
+    ][j],
+    probability: score
+  }))
+)
+
+{
+  if (!showReferencefr) return html``;
+
+  const chart = Plot.plot({
+    width: 850,
+    height: Math.max(300, prioritiesfr.length * 24 + 90),
+    marginLeft: 260,
+    marginRight: 40,
+    marginBottom: 65,
+    marginTop: 140,
+    
+
+    x: {
+      domain: [
+       "Marine_Le_Pen",
+        "Jean_Luc_Melenchon",
+        "David_Lisnard",
+        "Raphael_Glucksmann",
+        "Edouard_Philippe",
+        "Bruno_Retailleau",
+        "Gabriel_Attal",
+        "Eric_Zemmour",
+        "Dominique_de_Villepin"
+      ],
+      label: null,
+      axis: "top",
+      tickRotate: -45,
+      tickFormat: d => d.replaceAll("_", " ")
+    },
+
+    y: {
+      domain: prioritiesfr.map(d => d.label),
+      label: null
+    },
+
+    color: {
+      type: "linear",
+      domain: [0, 100],
+      range: ["#dc2626", "#facc15", "#16a34a"],
+      legend: true,
+      label: "Probabilitée (%)"
+    },
+
+    marks: [
+      Plot.cell(heatmapDatafr, {
+        x: "candidate",
+        y: "priority",
+        fill: "probability",
+        inset: 1,
+        tip: true
+      }),
+
+      Plot.text(heatmapDatafr, {
+        x: "candidate",
+        y: "priority",
+        text: d => d.probability.toFixed(0) + "%",
+        fill: d =>
+          d.probability < 25 || d.probability > 75
+            ? "white"
+            : "black",
+        fontSize: 11,
+        fontWeight: "bold"
+      })
+    ]
+  });
+
+  chart.style.maxWidth = "100%";
+  chart.style.backgroundColor = "white";
+  chart.style.border = "1px solid #ddd";
+  chart.style.borderRadius = "8px";
+  chart.style.padding = "10px";
+
+  return chart;
+}
+
+
+
+```
+
+
+:::
+
+<script>
+function setLanguage(lang) {
+
+  document.querySelectorAll(".lang-en").forEach(el => {
+    el.style.display = lang === "en" ? "block" : "none";
+  });
+
+  document.querySelectorAll(".lang-fr").forEach(el => {
+    el.style.display = lang === "fr" ? "block" : "none";
+  });
+
+  document.getElementById("btn-en")
+    .classList.toggle("active", lang === "en");
+
+  document.getElementById("btn-fr")
+    .classList.toggle("active", lang === "fr");
+
+  document.documentElement.lang = lang;
+}
+</script>
